@@ -344,7 +344,10 @@ def query_contagem_bercos(
 # Query: Horas de paralisação por categoria (H_cli, H_mnt, H_nav, H_out)
 # ============================================================================
 
-TABLE_PARALISACAO = f"{ANTAQ_DATASET}.tempos_atracacao_paralisacao"
+# A tabela bruta guarda a mesma paralisação em dois formatos de data (só cresce, por política do
+# antaq_dados): somá-la dá 316 mil horas em 2025, e o certo são 210 mil. A view traz uma linha por
+# paralisação, com ``inicio`` e ``termino`` já em DATETIME.
+VIEW_PARALISACAO = f"{ANTAQ_DATASET}.v_tempos_atracacao_paralisacao_vigente"
 
 # Mapeamento dos 29 motivos ANTAQ → categorias do roteiro (Eq. 1c)
 # H_cli: indisponibilidade climática
@@ -392,19 +395,6 @@ def query_paralisacoes_por_berco(
         )
     where = " AND ".join(clauses) if clauses else "1=1"
 
-    pdt_ini = (
-        "COALESCE("
-        "SAFE.PARSE_TIMESTAMP('%Y-%m-%d %H:%M:%E*S', p.dtinicio), "
-        "SAFE.PARSE_TIMESTAMP('%Y-%m-%d %H:%M:%S', p.dtinicio), "
-        "SAFE.PARSE_TIMESTAMP('%d/%m/%Y %H:%M:%S', p.dtinicio))"
-    )
-    pdt_fim = (
-        "COALESCE("
-        "SAFE.PARSE_TIMESTAMP('%Y-%m-%d %H:%M:%E*S', p.dttermino), "
-        "SAFE.PARSE_TIMESTAMP('%Y-%m-%d %H:%M:%S', p.dttermino), "
-        "SAFE.PARSE_TIMESTAMP('%d/%m/%Y %H:%M:%S', p.dttermino))"
-    )
-
     return f"""
     SELECT
         a.porto_atracacao AS id_instalacao,
@@ -412,12 +402,12 @@ def query_paralisacoes_por_berco(
         a.idberco AS berco,
         p.descricaotempodesconto AS motivo,
         COUNT(*) AS ocorrencias,
-        ROUND(SUM(TIMESTAMP_DIFF({pdt_fim}, {pdt_ini}, MINUTE)) / 60.0, 2) AS horas
-    FROM `{TABLE_PARALISACAO}` p
+        ROUND(SUM(DATETIME_DIFF(p.termino, p.inicio, MINUTE)) / 60.0, 2) AS horas
+    FROM `{VIEW_PARALISACAO}` p
     JOIN `{VIEW_ATRACACAO}` a ON a.idatracacao = p.idatracacao
     WHERE {where}
-      AND {pdt_ini} IS NOT NULL
-      AND {pdt_fim} IS NOT NULL
+      AND p.inicio IS NOT NULL
+      AND p.termino IS NOT NULL
     GROUP BY 1, 2, 3, 4
     ORDER BY berco, horas DESC
     """
