@@ -27,7 +27,7 @@ ANTAQ_DATASET = "antaqdados.br_antaq_estatistico_aquaviario"
 # Views oficiais validadas ANTAQ
 VIEW_ATRACAO_VALIDADA = f"{ANTAQ_DATASET}.v_atracacao_validada"
 VIEW_TEMPOS_ATRACACAO = f"{ANTAQ_DATASET}.tempos_atracacao"  # VAZIA
-VIEW_TEMPOS_PARALISACAO = f"{ANTAQ_DATASET}.tempos_atracacao_paralisacao"  # VAZIA
+VIEW_TEMPOS_PARALISACAO = f"{ANTAQ_DATASET}.v_tempos_atracacao_paralisacao_vigente"  # a bruta repete linhas
 VIEW_TAXA_OCUPACAO = f"{ANTAQ_DATASET}.taxa_ocupacao"
 
 
